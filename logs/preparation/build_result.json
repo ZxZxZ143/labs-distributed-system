@@ -1,0 +1,7 @@
+{
+  "timestamp_utc": "2026-11-26T17:57:23.645498+00:00",
+  "command": "docker build --progress plain -t distributed-systems:lab5-preparation ./app",
+  "exit_code": 0,
+  "image_id": "sha256:5f9294c701c8362bd90c7e6c488257536390eae5c16332e11ee1ae0758141935",
+  "log": "build.txt"
+}

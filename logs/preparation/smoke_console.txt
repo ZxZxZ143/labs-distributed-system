@@ -1,0 +1,109 @@
+{
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/time",
+      "status": 200,
+      "body": {
+        "served_by": "lab5-preparation",
+        "time": "2026-11-26 17:55:47"
+      },
+      "expected_status": 200,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "path": "/echo",
+      "status": 200,
+      "body": {
+        "message": "preparation smoke"
+      },
+      "expected_status": 200,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "path": "/echo",
+      "status": 400,
+      "body": {
+        "error": "field 'message' is required"
+      },
+      "expected_status": 400,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "path": "/files",
+      "status": 400,
+      "body": {
+        "error": "field 'content' must be a string"
+      },
+      "expected_status": 400,
+      "passed": true
+    },
+    {
+      "method": "GET",
+      "path": "/files/not-a-uuid",
+      "status": 400,
+      "body": {
+        "error": "invalid file identifier"
+      },
+      "expected_status": 400,
+      "passed": true
+    },
+    {
+      "method": "GET",
+      "path": "/counter?from=invalid",
+      "status": 400,
+      "body": {
+        "error": "invalid source"
+      },
+      "expected_status": 400,
+      "passed": true
+    },
+    {
+      "method": "GET",
+      "path": "/counter?from=primary",
+      "status": 503,
+      "body": {
+        "error": "storage unavailable"
+      },
+      "expected_status": 503,
+      "passed": true
+    },
+    {
+      "method": "GET",
+      "path": "/counter?from=replica",
+      "status": 503,
+      "body": {
+        "error": "storage unavailable"
+      },
+      "expected_status": 503,
+      "passed": true
+    },
+    {
+      "method": "POST",
+      "path": "/files",
+      "status": 503,
+      "body": {
+        "error": "storage unavailable"
+      },
+      "expected_status": 503,
+      "passed": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "method": "POST",
+      "path": "/echo",
+      "status": 500,
+      "body": "<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n",
+      "note": "Inherited input-validation diagnostic; 400 would be preferable. Not counted as a passing contract check."
+    }
+  ],
+  "passed": true,
+  "timestamp_utc": "2026-11-26T17:55:47.647372+00:00",
+  "image": "distributed-systems:lab5-preparation",
+  "isolation": "Docker network none; no host ports; local-only placeholder credentials",
+  "scope": "Baseline smoke checks only; successful S3/Redis operations are not verified"
+}

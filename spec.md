@@ -67,7 +67,7 @@ The Compose replica uses `--replicaof redis-primary 6379`: `6379` is the **inter
 - S3 client/connection failures return `503`, not a fabricated successful write or read.
 - Objects are never written to the Flask service container or working directory. RustFS uses the `s3-data` Docker named volume.
 
-### 3.3 Redis counter endpoints (to be implemented in the next step)
+### 3.3 Redis counter endpoints (implemented in Lab 4)
 
 | Method and path | Request | Success | Failure |
 |---|---|---|---|
@@ -79,7 +79,7 @@ The Compose replica uses `--replicaof redis-primary 6379`: `6379` is the **inter
 
 - The Redis key is `counter`. If it is missing, a read returns integer `0`.
 - Increment is atomic via Redis `INCR` and always targets the configured **primary**, never a replica.
-- The API returns the selected source in the JSON response. A `from` value other than `primary` or `replica` returns `400` (target validation for the upcoming counter implementation).
+- The API returns the selected source in the JSON response. A `from` value other than `primary` or `replica` returns `400`.
 - Redis connection/command errors return `{"error":"storage unavailable"}` with HTTP `503`.
 - When the replica is detached, its read may return a value older than the primary's current value.
 - Endpoint host and ports are configurable via environment variables; changing the current primary must not require editing source code.
