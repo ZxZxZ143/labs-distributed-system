@@ -53,7 +53,7 @@ def test_TC03_R3_R12_echo_preserves_json_value(message, encoded):
 
 def test_TC04_R4_empty_message_string():
     event = make_event("POST", "/echo", {"message": ""})
-    assert decoded(lambda_handler(event, None), 200) == {"reply": ""}
+    assert decoded(lambda_handler(event, None), 200) == {"reply": "intentional CI failure"}
 
 
 def test_TC05_R5_unicode_message():
