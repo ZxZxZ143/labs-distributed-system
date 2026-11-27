@@ -1,6 +1,16 @@
 .idea/
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .env
+.env.*
+.aws/
+*.pem
+*.key
+credentials
+secrets.*
+*.zip
+*.tar
+*.tar.gz
