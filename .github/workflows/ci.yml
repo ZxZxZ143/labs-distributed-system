@@ -1,0 +1,38 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [lab6]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Run all tests
+        run: python -m pytest -v
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Package the Lambda function
+        run: zip lambda_function.zip lambda_function.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lambda-package
+          path: lambda_function.zip
+          if-no-files-found: error

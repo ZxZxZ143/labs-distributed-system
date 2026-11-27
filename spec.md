@@ -6,8 +6,10 @@ Specification version: 5
 
 Part A provides a Python 3.12 serverless function and direct-call pytest tests.
 The function supports GET /time and POST /echo using AWS Lambda HTTP API payload
-format 2.0. Part B and Part C are pending. No deployment, server, local runner,
-CI workflow, measured test result, report or submission archive is included here.
+format 2.0. Variant B-2 adds a local HTTP adapter without changing the function
+contract. Part C defines a GitHub Actions test-and-package workflow; the manual
+green/red/recovered experiments remain pending. No cloud deployment, measured
+CI result, report or final submission archive is included here.
 
 ## Execution model and event format
 
@@ -101,6 +103,19 @@ the encoded body is valid; preservation is evaluated after decoding.
 | R12 | HTTP API 2.0 plain and base64 UTF-8 JSON bodies are supported; invalid encoding returns 400. | TC03, TC07 |
 | R13 | The handler is stateless and uses only the Python 3.12 standard library; no server, network, files or credentials are needed. | Static source/import review |
 | R14 | Independent pytest cases directly call lambda_handler(event, None), covering TC01–TC13 and mapping each case to a requirement. | Static test-module and traceability review; manual suite execution pending |
+| R15 | local_runner.py binds 127.0.0.1:8000 only when executed directly, prints its URL and closes its server socket on Ctrl+C. | Static main-guard/lifecycle review; manual execution pending |
+| R16 | The adapter reads Content-Length bytes, decodes UTF-8, separates URL path/query and calls lambda_handler(event, None) with HTTP API 2.0 fields. | Static event-construction review; manual HTTP scenarios pending |
+| R17 | Lambda status/headers/body are forwarded, with UTF-8 encoding and byte Content-Length; HEAD omits the body as required by HTTP. | Static response-conversion review; manual HTTP inspection pending |
+| R18 | Supported and unsupported HTTP methods reach the existing handler; its method/path 404 behavior is preserved. | Static dispatch review; manual unsupported-method request pending |
+| R19 | Malformed body framing, invalid UTF-8 or a body-read timeout returns a transport-level JSON 400 without terminating server operation. | Static transport-error review; runtime verification pending |
+| R20 | Every push to lab6 triggers ci-cd; main is not a trigger and no path filter suppresses lab6 pushes. | Static trigger review; manual E1–E3 runs pending |
+| R21 | test uses ubuntu-latest, Python 3.12 and requirements-test.txt. | Static workflow/dependency-path review; manual job logs pending |
+| R22 | python -m pytest -v executes the complete suite; nonzero status fails test without suppression. | Static command review; manual E1/E2/E3 outcomes pending |
+| R23 | package declares needs: test and runs only after successful testing; failed tests skip packaging. | Static dependency review; manual green/red comparison pending |
+| R24 | Both jobs check out github.sha; lambda_function.zip contains only lambda_function.py at its root. | Static checkout/ZIP-input review; manual artifact inspection pending |
+| R25 | package uploads lambda-package and fails if the expected ZIP is missing. | Static upload/error-policy review; manual download pending |
+| R26 | Permissions are contents: read only; no hardcoded credentials or AWS deployment. Future deployment uses Secrets or short-lived federation. | Static workflow source review |
+| R27 | E1 green, E2 real assertion failure and E3 recovered green retain separate ordinary commits and runs; no amend/squash/force-push erases E2. | Manual Git/Actions history inspection pending |
 
 ## Test case catalogue
 
@@ -122,6 +137,63 @@ Expected outcomes only; no actual results or Pass/Fail verdicts are recorded.
 | TC12 | Negative | POST /time, GET/PUT /echo, DELETE /time | 404; not found |
 | TC13 | Functional / contract | Representative 200, 400 and 404 events | Correct envelope, JSON string body and Content-Type |
 
+## Variant B-2 local HTTP adapter
+
+local_runner.py is an invocation adapter, not another application. Its implementation
+imports the existing lambda_handler and response helper. It contains no /time or
+/echo implementation and does not parse application JSON or validate message.
+The handler's R1–R14 contracts and Part A tests remain unchanged.
+
+The adapter binds 127.0.0.1:8000 using the standard-library HTTPServer. It maps the
+incoming command to requestContext.http.method; rawPath is urlsplit(request-target).path
+and rawQueryString is the separate query. body is the UTF-8-decoded Content-Length
+bytes, or None for no body. version is 2.0 and isBase64Encoded is false. It invokes
+lambda_handler(event, None) and converts its result to an HTTP response. Header
+values and status are forwarded; Content-Length is computed from UTF-8 response
+bytes. HEAD still invokes the handler but has no response body on the wire.
+
+Invalid/negative/duplicate Content-Length, premature end-of-body, invalid UTF-8,
+unsupported Transfer-Encoding and body-read inactivity timeout are HTTP transport
+errors. They return 400 through the existing JSON response helper. A 5s socket
+inactivity timeout bounds body reads; it is not a whole-request deadline. Normal
+missing-message and invalid-JSON errors are still generated by lambda_handler
+with exactly the existing error bodies. Malformed HTTP request lines or headers
+may be rejected by the standard-library HTTP parser before event construction.
+
+The local server handles one request at a time, closes each response connection,
+and prints a startup URL. Ctrl+C unwinds serve_forever and closes the server socket.
+No HTTP server starts when local_runner is imported. This is a local educational
+emulation of the invocation interface, not AWS Lambda infrastructure, autoscaling,
+cold-start behavior, authentication, isolation or production API Gateway emulation.
+Actual HTTP validation is pending and must not be inferred from syntax checks.
+
+## Part C CI CD workflow
+
+.github/workflows/ci.yml runs on push to lab6. test and package each run on
+ubuntu-latest and check out the explicit triggering github.sha. test installs
+requirements-test.txt under Python 3.12 and runs the full pytest suite. Nonzero
+pytest status fails the job; there is no continue-on-error or failure-masking command.
+
+package declares needs: test and no overriding always condition. Successful tests
+permit packaging; failed tests skip package and produce no artifact for that run.
+`zip lambda_function.zip lambda_function.py` explicitly includes one root-level
+file. No local runner, tests, screenshots, reports, environments, caches, Git
+metadata or credentials are included. upload-artifact@v4 publishes lambda-package
+from lambda_function.zip with if-no-files-found: error. The deployment ZIP is
+not the final laboratory submission archive.
+
+Permissions are contents: read, with no additional write scope or application
+secrets. No AWS deployment is configured. Future deployment must use GitHub
+Actions Secrets or short-lived federated credentials, not hardcoded keys.
+
+README documents three future manual experiments: E1 commits/pushes valid code,
+E2 changes an existing assertion to a wrong expected value and commits/pushes it,
+and E3 restores it via a new revert commit and pushes again. Inspect each run's
+SHA, job outcomes and artifacts on GitHub. An older run's artifact is not evidence
+for a failed run. Retain all three commits and runs, without amend/squash/force-push.
+No experimental commit, intentional failure, pipeline execution or measured result
+was produced during preparation.
+
 ## Runtime assumptions and verification boundary
 
 - Python 3.12 is the target runtime. pytest is the only external test dependency;
@@ -134,6 +206,8 @@ Expected outcomes only; no actual results or Pass/Fail verdicts are recorded.
   events and compare invocation-time bounds rather than assuming today's date.
 - Static review, syntax validation and module import checks are allowed now.
   Formal pytest execution and actual evidence are left to the student.
-- Parts B/C, deployment, CI/CD, screenshots, a final report and packaging are pending.
+- Variant B-2 implementation is prepared; server startup and HTTP scenarios remain
+  manual. The Part C workflow is prepared, but E1–E3 execution, deployment, new
+  screenshots, a final report and final submission packaging remain pending.
 
 Event-format reference: [AWS HTTP API Lambda integration documentation](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html).
